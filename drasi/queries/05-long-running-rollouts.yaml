@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: ContinuousQuery
+name: long-running-rollouts
+spec:
+  mode: query
+  sources:
+    subscriptions:
+      - id: kusto-export-source
+        nodes:
+          - sourceLabel: Rollout
+          - sourceLabel: Step
+        relations:
+          - sourceLabel: HAS_STEP
+  query: |
+    MATCH (r:Rollout)
+    WHERE r.status = 'Running'
+      AND r.startTime IS NOT NULL
+      AND drasi.trueLater(true, datetime(r.startTime) + duration({minutes: 10}))
+    RETURN
+      r.name as rollout,
+      r.serviceGroup,
+      r.region,
+      r.startTime
+

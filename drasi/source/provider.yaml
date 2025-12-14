@@ -1,0 +1,56 @@
+apiVersion: v1
+kind: SourceProvider
+name: ParquetWebhook
+spec:
+  services:
+    # Pass-through proxy - returns empty streams (no bootstrap)
+    proxy:
+      image: source-parquet-webhook-proxy
+      dapr:
+        app-port: "80"
+
+    # Webhook reactivator - processes CloudEvents from various event systems
+    reactivator:
+      image: source-parquet-webhook-reactivator
+      endpoints:
+        webhook:
+          setting: external
+          target: $webhookPort
+      config_schema:
+        type: object
+        properties:
+          webhookPort:
+            type: number
+            description: "Port on which the webhook listens for incoming requests"
+            default: 8080
+        required:
+          - webhookPort
+
+  config_schema:
+    type: object
+    properties:
+      # Mapping configuration (required) - defines how Parquet rows map to graph elements
+      # Supports optional timestamp extraction from Parquet row data
+      # Format: { "timestamp": { "column": "event_time", "unit": "millis" }, "nodes": [...], "relationships": [...] }
+      # Timestamp units: millis (default), micros, nanos - used for raw numeric columns (INT64/INT32)
+      # For Parquet TIMESTAMP logical types (DateTimeOffset/DateTime), unit is ignored and timestamp is extracted directly
+      # If no timestamp config provided, CloudEvent timestamp is used for all rows
+      mappings:
+        type: string
+        description: "JSON string containing optional timestamp config, node and relationship mapping configuration"
+
+      # Azure AD authentication (passed as environment variables)
+      AZURE_TENANT_ID:
+        type: string
+        description: "Azure AD Tenant ID"
+
+      AZURE_CLIENT_ID:
+        type: string
+        description: "Azure AD Application Client ID"
+
+      AZURE_CLIENT_SECRET:
+        type: string
+        description: "Azure AD Application Client Secret (use Secret reference)"
+
+    required:
+      - mappings

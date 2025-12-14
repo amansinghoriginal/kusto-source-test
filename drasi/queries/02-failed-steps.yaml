@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: ContinuousQuery
+name: failed-steps
+spec:
+  mode: query
+  sources:
+    subscriptions:
+      - id: kusto-export-source
+        nodes:
+          - sourceLabel: Rollout
+          - sourceLabel: Step
+        relations:
+          - sourceLabel: HAS_STEP
+  query: |
+    MATCH (r:Rollout)-[:HAS_STEP]->(s:Step)
+    WHERE s.status = 'Failed'
+    RETURN
+      r.name as rollout,
+      r.serviceGroup,
+      r.region,
+      s.name as failedStep,
+      s.startTime as failureTime,
+      r.status as rolloutStatus
+
+

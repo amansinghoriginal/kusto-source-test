@@ -1,0 +1,21 @@
+# Azure Kusto SDK
+azure-kusto-data==4.3.1
+azure-kusto-ingest==4.3.1
+
+# Azure Storage (for verification)
+azure-storage-blob==12.19.0
+
+# Azure Identity
+azure-identity==1.15.0
+
+# Environment management
+python-dotenv==1.0.0
+
+# HTTP requests
+requests==2.31.0
+
+# Rich terminal output
+rich==13.7.0
+
+# Date/time utilities
+python-dateutil==2.8.2

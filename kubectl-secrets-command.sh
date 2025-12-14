@@ -1,0 +1,1 @@
+kubectl create secret generic kusto-azure-creds -n drasi-system --from-literal=

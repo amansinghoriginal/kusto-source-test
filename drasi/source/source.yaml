@@ -1,0 +1,61 @@
+apiVersion: v1
+kind: Source
+name: kusto-export-source
+spec:
+  kind: ParquetWebhook
+
+  properties:
+    # Webhook configuration
+    webhookPort: 80
+
+    # Graph mapping configuration
+    mappings: |
+      {
+        "timestamp": {
+          "column": "EventTimestamp",
+          "unit": "millis"
+        },
+        "nodes": [
+          {
+            "label": "Rollout",
+            "idColumns": ["RolloutId"],
+            "properties": {
+              "name": "RolloutName",
+              "status": "RolloutStatus",
+              "startTime": "RolloutStartTime",
+              "endTime": "RolloutEndTime",
+              "serviceGroup": "ServiceGroup",
+              "region": "Region"
+            }
+          },
+          {
+            "label": "Step",
+            "idColumns": ["RolloutId", "StepName"],
+            "properties": {
+              "name": "StepName",
+              "status": "StepStatus",
+              "startTime": "StepStartTime",
+              "endTime": "StepEndTime"
+            }
+          }
+        ],
+        "relationships": [
+          {
+            "label": "HAS_STEP",
+            "sourceNodeLabel": "Rollout",
+            "targetNodeLabel": "Step",
+            "idColumns": ["RolloutId", "StepName"],
+            "properties": {}
+          }
+        ]
+      }
+
+    # Azure Service Principal authentication
+    AZURE_TENANT_ID: "e81e5370-9ec2-4e81-8130-9a11a75f74b1"
+    AZURE_CLIENT_ID: "6a4e92aa-1515-443a-a7ce-85c6720edd68"
+
+    # Client secret stored in Kubernetes Secret
+    AZURE_CLIENT_SECRET:
+      kind: Secret
+      name: kusto-azure-creds
+      key: client-secret

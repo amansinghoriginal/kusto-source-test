@@ -1,0 +1,12 @@
+// ================================================================
+// Filter Function - Oct20 Prefix
+// ================================================================
+//
+// Filters events to only include us-west-2 region.
+// This function is used by the update policy.
+//
+
+.create-or-alter function Oct20_FilterUSWest() {
+    Oct20_RawBuildEvents
+    | where Region == "us-west-2"
+}

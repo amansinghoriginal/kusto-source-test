@@ -1,0 +1,62 @@
+// ================================================================
+// Kusto Table Creation - Oct20 Prefix
+// ================================================================
+//
+// Creates two tables:
+// 1. Oct20_RawBuildEvents - receives ALL events from ALL regions
+// 2. Oct20_FilteredBuildEvents - receives only us-west-2 events (via update policy)
+//
+
+// RAW TABLE: Receives all events
+.create table Oct20_RawBuildEvents (
+    EventType: string,
+    Timestamp: datetime,
+    WorkflowId: string,
+    WorkflowName: string,
+    WorkflowStatus: string,
+    WorkflowStartTime: datetime,
+    WorkflowEndTime: datetime,
+    WorkflowTriggeredBy: string,
+    WorkflowVersion: string,
+    CommitSha: string,
+    Branch: string,
+    Environment: string,
+    Region: string,
+    StepId: string,
+    StepName: string,
+    StepOrder: int,
+    StepStatus: string,
+    StepStartTime: datetime,
+    StepEndTime: datetime,
+    StepDurationMs: long,
+    StepAgent: string,
+    StepError: string,
+    StepArtifacts: string
+)
+
+// FILTERED TABLE: Same schema, populated by update policy
+.create table Oct20_FilteredBuildEvents (
+    EventType: string,
+    Timestamp: datetime,
+    WorkflowId: string,
+    WorkflowName: string,
+    WorkflowStatus: string,
+    WorkflowStartTime: datetime,
+    WorkflowEndTime: datetime,
+    WorkflowTriggeredBy: string,
+    WorkflowVersion: string,
+    CommitSha: string,
+    Branch: string,
+    Environment: string,
+    Region: string,
+    StepId: string,
+    StepName: string,
+    StepOrder: int,
+    StepStatus: string,
+    StepStartTime: datetime,
+    StepEndTime: datetime,
+    StepDurationMs: long,
+    StepAgent: string,
+    StepError: string,
+    StepArtifacts: string
+)

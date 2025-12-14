@@ -1,0 +1,16 @@
+// ================================================================
+// Update Policy - Oct20 Prefix
+// ================================================================
+//
+// Automatically filters and copies us-west-2 events from raw table to filtered table.
+// Runs inline during ingestion (very fast, millisecond latency).
+//
+
+.alter table Oct20_FilteredBuildEvents policy update
+@'[{
+    "IsEnabled": true,
+    "Source": "Oct20_RawBuildEvents",
+    "Query": "Oct20_FilterUSWest()",
+    "IsTransactional": false,
+    "PropagateIngestionProperties": false
+}]'

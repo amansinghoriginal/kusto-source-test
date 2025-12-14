@@ -1,0 +1,65 @@
+// ================================================================
+// Security Setup - Oct20 Prefix
+// ================================================================
+//
+// IMPORTANT: Run this BEFORE creating tables and exports.
+//
+// Prerequisites:
+// 1. Kusto cluster has system-assigned managed identity enabled:
+//    az kusto cluster update --name $KUSTO_CLUSTER_NAME --resource-group $RESOURCE_GROUP --set identity.type=SystemAssigned
+//
+// 2. Managed identity has "Storage Blob Data Contributor" role on storage account:
+//    az role assignment create --role "Storage Blob Data Contributor" --assignee-object-id $PRINCIPAL_ID --scope $STORAGE_SCOPE
+//
+// 3. Get the PRINCIPAL_ID:
+//    PRINCIPAL_ID=$(az kusto cluster show --name $KUSTO_CLUSTER_NAME --resource-group $RESOURCE_GROUP --query "identity.principalId" -o tsv)
+//    echo "Principal ID: $PRINCIPAL_ID"
+//
+// 4. Replace <PASTE_PRINCIPAL_ID_HERE> below with the actual principal ID
+//
+
+// ================================================================
+// Step 1: Configure Managed Identity Policy
+// ================================================================
+//
+// CRITICAL: Must include BOTH usages:
+// - AutomatedFlows: For continuous export jobs
+// - ExternalTable: For external table access to blob storage
+//
+.alter-merge database BuildEventsDB policy managed_identity @'[{"ObjectId": "<PASTE_PRINCIPAL_ID_HERE>", "AllowedUsages": "AutomatedFlows, ExternalTable"}]'
+
+// Verify the policy
+.show database BuildEventsDB policy managed_identity
+
+// Expected output: Should show both "AutomatedFlows" and "ExternalTable" in AllowedUsages
+
+
+// ================================================================
+// Step 2: Grant Database Viewer Permission
+// ================================================================
+//
+// Allows the managed identity to read data for continuous export
+//
+.add database BuildEventsDB viewers ('aadapp=<PASTE_PRINCIPAL_ID_HERE>')
+
+// Verify the permission
+.show database BuildEventsDB principals
+
+// Expected output: Should show the managed identity with "Database Viewer" role
+
+
+// ================================================================
+// Verification Checklist
+// ================================================================
+//
+// After running this script, verify:
+// 1. Managed identity policy includes BOTH AutomatedFlows AND ExternalTable
+// 2. Managed identity appears in database principals as Viewer
+// 3. No errors in the output
+//
+// If all checks pass, proceed to:
+// - 01-create-tables.kql
+// - 02-create-filter-function.kql
+// - 03-create-update-policy.kql
+// - 04-continuous-export.kql
+//

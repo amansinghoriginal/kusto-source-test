@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ContinuousQuery
+name: active-rollouts
+spec:
+  mode: query
+  sources:
+    subscriptions:
+      - id: kusto-export-source
+        nodes:
+          - sourceLabel: Rollout
+          - sourceLabel: Step
+        relations:
+          - sourceLabel: HAS_STEP
+  query: |
+    MATCH (r:Rollout)-[:HAS_STEP]->(s:Step)
+    WHERE r.status = 'Running'
+    WITH r,
+        count(s) as totalSteps,
+        sum(CASE WHEN s.status = 'Succeeded' THEN 1 ELSE 0 END) as completedSteps,
+        sum(CASE WHEN s.status = 'Running' THEN 1 ELSE 0 END) as activeSteps,
+        sum(CASE WHEN s.status = 'Failed' THEN 1 ELSE 0 END) as failedSteps
+    RETURN
+      r.name as rollout,
+      r.serviceGroup,
+      r.region,
+      totalSteps,
+      completedSteps,
+      activeSteps,
+      failedSteps,
+      CASE WHEN totalSteps = 0 THEN 0.0 ELSE round((completedSteps * 100.0 / totalSteps), 1) END as percentComplete

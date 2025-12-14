@@ -1,0 +1,63 @@
+// ================================================================
+// Continuous Export Setup - Oct20 Prefix
+// ================================================================
+//
+// IMPORTANT: Before running this script:
+// 1. Ensure Kusto cluster has system-assigned managed identity enabled
+// 2. Ensure managed identity has "Storage Blob Data Contributor" role on storage account
+// 3. Ensure managed identity policy allows "ExternalTable" usage:
+//    .alter-merge database BuildEventsDB policy managed_identity @'[{"ObjectId": "<PRINCIPAL_ID>", "AllowedUsages": "AutomatedFlows, ExternalTable"}]'
+//
+// 4. Replace <YOUR_STORAGE_ACCOUNT_NAME> and <YOUR_CONTAINER_NAME> below with actual values
+//
+// Get these values from your .env file or environment variables:
+//   STORAGE_ACCOUNT_NAME (e.g., kustoexportdemostore8023)
+//   CONTAINER_NAME (e.g., parquet-exports)
+//
+
+// Step 1: Create external table pointing to blob storage
+// NOTE: Uses blob URI format with managed identity authentication (NOT connection string)
+.create-or-alter external table Oct20_ParquetExportDestination
+(
+    EventType: string,
+    Timestamp: datetime,
+    WorkflowId: string,
+    WorkflowName: string,
+    WorkflowStatus: string,
+    WorkflowStartTime: datetime,
+    WorkflowEndTime: datetime,
+    WorkflowTriggeredBy: string,
+    WorkflowVersion: string,
+    CommitSha: string,
+    Branch: string,
+    Environment: string,
+    Region: string,
+    StepId: string,
+    StepName: string,
+    StepOrder: int,
+    StepStatus: string,
+    StepStartTime: datetime,
+    StepEndTime: datetime,
+    StepDurationMs: long,
+    StepAgent: string,
+    StepError: string,
+    StepArtifacts: string
+)
+kind=blob
+partition by (Timestamp:datetime = bin(Timestamp, 1h))
+pathformat = ("Timestamp=" datetime_pattern("yyyy/MM/dd/HH", Timestamp))
+dataformat=parquet
+(
+    h@'https://<YOUR_STORAGE_ACCOUNT_NAME>.blob.core.windows.net/<YOUR_CONTAINER_NAME>;managed_identity=system'
+)
+
+// Step 2: Create continuous export job
+.create-or-alter continuous-export Oct20_BuildEventsExport
+over (Oct20_FilteredBuildEvents)
+to table Oct20_ParquetExportDestination
+with
+(
+    intervalBetweenRuns=1m,  // Export every 1 minute
+    managedIdentity='system'
+)
+<| Oct20_FilteredBuildEvents
